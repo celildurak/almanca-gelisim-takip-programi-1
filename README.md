@@ -9,3 +9,12 @@ Almanca öğrenme ilerlemesini takip eden tek sayfalık web uygulaması (`index.
 - Yedek alma ve geri yükleme
 
 Claude artifact olarak yayımlandığında veriler hesaba kaydedilir; doğrudan tarayıcıda açıldığında `localStorage` kullanılır.
+
+## Kartlarım (`kartlar/`)
+
+Aralıklı tekrar yöntemiyle çalışan, ücretsiz ve çevrimdışı kullanılabilen kart uygulaması. iPhone'da Safari'den ana ekrana eklenir.
+
+- Desteler, ters kartlar, sesli okuma, geri alma, istatistikler
+- `.apkg` / `.colpkg`, metin ve CSV içe aktarma (Anki ilerlemesi korunur, medya alınmaz)
+- Veriler cihazda (IndexedDB) durur; yedek JSON olarak indirilir
+- `srs.js` zamanlama, `app.js` arayüz, `sw.js` çevrimdışı kopya, `vendor/` üçüncü taraf kütüphaneler (lisanslar `vendor/LICENSES.txt`)

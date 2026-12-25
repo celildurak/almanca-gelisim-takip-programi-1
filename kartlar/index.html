@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kartlarım</title>
+<meta name="description" content="Aralıklı tekrar yöntemiyle çalışan ücretsiz kelime kartı uygulaması. Çevrimdışı çalışır, Anki destelerini içe aktarır.">
+<meta name="theme-color" content="#cf001c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kartlarım">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#131313);--ink:light-dark(#151515,#f0f0f0);--mute:light-dark(#5a5a5a,#a8a8a8);--line:light-dark(#dedede,#333);--card:light-dark(#f5f5f3,#1d1d1d);
+--red:light-dark(#cf001c,#ff5d69);--band:light-dark(#cf001c,#7d0012);--gold:#ffcc00;
+--new:light-dark(#1858d0,#6aa0ff);--lrn:light-dark(#cf001c,#ff6b75);--rev:light-dark(#08784a,#3fcf86)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+.w{max-width:860px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+h1,h2,h3{line-height:1.1;margin:0;letter-spacing:-.01em}h1{font-size:34px}h2{font-size:24px;margin:28px 0 12px}h3{font-size:18px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input:not([type=checkbox]),select,textarea{width:100%;min-height:46px;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
+textarea{resize:vertical}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--red);flex:none}
+label.f{display:block;font-size:14px;font-weight:600;color:var(--mute);margin:14px 0 4px}
+label.c{display:flex;gap:10px;align-items:center;min-height:46px;margin-top:8px}
+.b{min-height:46px;padding:8px 18px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:600}
+.b.r{background:var(--band);border-color:var(--band);color:#fff}.b.o{background:none;color:var(--ink)}.b.d{background:none;border-color:var(--red);color:var(--red)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.mute{color:var(--mute)}.small{font-size:14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px}
+header{background:var(--band);color:#fff;padding-top:calc(24px + env(safe-area-inset-top));padding-bottom:24px}
+header p{margin:8px 0 0;font-size:18px}
+main{padding-block:16px calc(96px + env(safe-area-inset-bottom))}
+nav{position:fixed;inset:auto 0 0 0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav .w{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-inline:4px}
+nav a{display:grid;justify-items:center;align-content:center;gap:2px;min-height:58px;font-size:13px;font-weight:600;color:var(--mute);text-decoration:none}
+nav a.on{color:var(--red)}
+svg.i{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+.note{background:var(--gold);color:#151515;border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;justify-content:space-between;margin-bottom:16px}
+.note button{flex:none;background:none;border:0;font-weight:700;min-height:44px;margin:-10px -8px -10px 0}
+.deck{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
+.deck h3{overflow-wrap:anywhere;font-size:20px;margin-bottom:5px}
+.cnt{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:14px;font-variant-numeric:tabular-nums}
+.n{color:var(--new)}.l{color:var(--lrn)}.v{color:var(--rev)}
+.ib{width:44px;height:44px;border:0;border-radius:10px;background:none;color:var(--mute);display:grid;place-items:center;flex:none}
+.empty{padding:28px 20px;border:2px dashed var(--line);border-radius:16px;text-align:center}
+.empty p{color:var(--mute);margin:6px auto 0;max-width:44ch}.empty .row{justify-content:center}
+/* study */
+#study{position:fixed;inset:0;z-index:10;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#study .top{display:flex;align-items:center;gap:8px;padding-block:8px}
+#study .top .cnt{flex:1;justify-content:center;font-size:14px;gap:2px 9px;font-weight:700}
+#study .top .cnt .cur{text-decoration:underline;text-underline-offset:4px}
+.face{flex:1;overflow-y:auto;display:flex}
+.face>div{margin:auto;width:100%;max-width:640px;padding:24px 20px;text-align:center}
+.side{font-size:clamp(26px,6.5vw,40px);font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.side.long{font-size:20px;font-weight:500;line-height:1.5}
+.ex{color:var(--mute);margin-top:14px;font-size:18px;overflow-wrap:anywhere}
+.face hr{border:0;border-top:2px solid var(--line);margin:22px 0}
+.der{color:var(--new)}.die{color:var(--lrn)}.das{color:var(--rev)}
+.say{display:inline-grid;margin-top:8px}
+.ans{padding-block:10px 14px}
+.ans .b{width:100%;min-height:60px;font-size:18px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.g4 button{min-height:64px;border-radius:12px;border:2px solid currentColor;background:none;font-weight:700;padding:4px}
+.g4 small{display:block;font-weight:500;font-size:13px;color:var(--mute)}
+.g4 .a1{color:var(--lrn)}.g4 .a3{background:var(--ink);color:var(--bg);border-color:var(--ink)}.g4 .a3 small{color:inherit}.g4 .a4{color:var(--new)}
+/* lists, stats */
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 0;min-height:56px}
+.it b,.it span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:16px}
+.figs b{display:block;font-size:34px;line-height:1.1;font-variant-numeric:tabular-nums}
+.fc{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;height:170px}
+.fc div{display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font-size:13px}
+.fc i{background:var(--red);border-radius:4px 4px 0 0;min-height:2px}
+.hm{display:grid;grid-template-rows:repeat(7,auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px}
+.hm i{aspect-ratio:1;border-radius:3px;background:var(--card)}
+.hm .h1{background:color-mix(in srgb,var(--red) 30%,var(--bg))}.hm .h2{background:color-mix(in srgb,var(--red) 62%,var(--bg))}.hm .h3{background:var(--red)}
+.stk{display:flex;height:30px;border-radius:8px;overflow:hidden;background:var(--card)}
+.box{background:var(--card);border-radius:14px;padding:16px;margin-top:14px}
+dialog{border:0;border-radius:18px;background:var(--bg);color:var(--ink);padding:20px;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 40px)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(104px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:30;width:max-content;max-width:calc(100vw - 32px);display:flex;gap:12px;align-items:center}
+#toast button{background:none;border:0;font-weight:700;text-decoration:underline;min-height:36px}
+</style>
+</head>
+<body>
+<header><div class="w"><h1>Kartlarım</h1><p id="sum">Kartların yükleniyor…</p></div></header>
+<main class="w">
+<section id="v-desteler">
+ <div class="note" id="inst" hidden><span>Uygulama gibi kullanmak için önce ana ekrana ekle: Safari'de <b>Paylaş</b>, sonra <b>Ana Ekrana Ekle</b>. Kartlarını oradan açtığın uygulamada oluştur; Safari'deki kartlar oraya geçmez.</span><button id="inst-x">Kapat</button></div>
+ <div id="decks"></div>
+ <div class="row"><button class="b o" id="nd">Yeni deste</button></div>
+</section>
+<section id="v-ekle" hidden>
+ <form id="cf" autocomplete="off">
+  <label class="f" for="cf-d">Deste</label><select id="cf-d"></select>
+  <label class="f" for="cf-f">Ön yüz</label><textarea id="cf-f" rows="2" placeholder="der Tisch"></textarea>
+  <label class="f" for="cf-b">Arka yüz</label><textarea id="cf-b" rows="2" placeholder="masa"></textarea>
+  <label class="f" for="cf-x">Örnek veya not (isteğe bağlı)</label><textarea id="cf-x" rows="2" placeholder="Das Buch liegt auf dem Tisch."></textarea>
+  <label class="c"><input type="checkbox" id="cf-r">Ters kartı da oluştur (arka yüzden ön yüze)</label>
+  <div class="row"><button class="b r">Kartı ekle</button></div>
+ </form>
+</section>
+<section id="v-kartlar" hidden>
+ <div class="two"><div><label class="f" for="q">Ara</label><input id="q" type="search"></div><div><label class="f" for="qd">Deste</label><select id="qd"></select></div></div>
+ <p class="mute small" id="qn"></p><div id="list"></div>
+</section>
+<section id="v-durum" hidden>
+ <h2 style="margin-top:8px">Bugün</h2><div class="figs" id="figs"></div>
+ <h2>Önümüzdeki 14 günde gelecek tekrarlar</h2><div class="fc" id="fc"></div>
+ <h2>Son 6 ayda çalıştığın günler</h2><div class="hm" id="hm"></div>
+ <h2>Kartların ne durumda</h2><div class="stk" id="stk"></div><div class="cnt" id="stl" style="margin-top:8px"></div>
+</section>
+<section id="v-aktar" hidden>
+ <h2 style="margin-top:8px">Kart getir</h2>
+ <p class="mute" style="margin-top:0">Anki destesi (.apkg, .colpkg), metin veya CSV dosyası ya da bir yedek seç. Anki'deki tekrar ilerlemen de gelir; resim ve sesler gelmez.</p>
+ <input type="file" id="file" aria-label="Dosya seç">
+ <button class="b o" id="trk" type="button" hidden style="margin-top:12px"></button>
+ <label class="f" for="paste">Ya da listeyi yapıştır</label>
+ <textarea id="paste" rows="5" placeholder="der Tisch - masa&#10;die Lampe - lamba"></textarea>
+ <div class="two"><div><label class="f" for="im-d">Eklenecek deste (metin ve CSV için)</label><select id="im-d"></select></div></div>
+ <label class="c"><input type="checkbox" id="im-r">Ters kartları da oluştur</label>
+ <div class="row"><button class="b r" id="im-go" type="button">Listeyi ekle</button></div>
+ <p id="im-m" role="status"></p>
+ <h2>Yedek</h2>
+ <p class="mute" style="margin-top:0">Kartların yalnızca bu cihazda durur. Ara sıra yedek al ve Dosyalar uygulamasına kaydet; geri yüklemek için yukarıdan seç.</p>
+ <div class="row"><button class="b" id="bk" type="button">Yedeği indir</button><button class="b o" id="tsv" type="button">Metin olarak indir (Anki uyumlu)</button></div>
+ <p class="small mute" id="bk-m"></p>
+</section>
+</main>
+<nav><div class="w" id="nav"></div></nav>
+<div id="study" hidden>
+ <div class="w top" style="width:100%"><button class="ib" id="st-x" aria-label="Çalışmayı kapat"></button><div class="cnt" id="st-c"></div><button class="ib" id="st-u" aria-label="Son cevabı geri al"></button><button class="ib" id="st-e" aria-label="Kartı düzenle"></button></div>
+ <div class="face" id="face"><div id="fb"></div></div>
+ <div class="w ans" id="ans" style="width:100%"></div>
+</div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden><span id="tt"></span><button id="tu">Geri al</button></div>
+<script src="srs.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
