@@ -117,7 +117,7 @@ function draw() {
     return;
   }
   const say = d.lang && 'speechSynthesis' in window ? `<div><button class="ib say" data-say aria-label="Sesli oku">${I.say}</button></div>` : '';
-  const side = t => `<div class="side${t.length > 90 ? ' long' : ''}">${paint(t)}</div>`;
+  const side = t => { const [h, ...r] = t.split('\n'); return `<div class="side${h.length > 90 ? ' long' : ''}">${paint(h)}</div>${r.join('').trim() ? `<div class="ex">${paint(r.join('\n').trim())}</div>` : ''}`; };
   $('#fb').innerHTML = side(c.f) + (c.rev ? '' : say) + (S.open ? `<hr>${side(c.b)}${c.rev ? say : ''}${c.x ? `<div class="ex">${paint(c.x)}</div>` : ''}` : '');
   const now = Date.now();
   $('#ans').innerHTML = S.open ? `<div class="g4">${['Tekrar', 'Zor', 'İyi', 'Kolay'].map((t, i) => `<button class="a${i + 1}" data-r="${i + 1}">${t}<small>${label(schedule(c, i + 1, now), now)}</small></button>`).join('')}</div>` : '<button class="b" data-open>Cevabı göster</button>';
@@ -144,7 +144,7 @@ document.addEventListener('keydown', e => { if ($('#study').hidden || $('#dlg').
   else if (S.open && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); answer(3); }
   else if (S.open && '1234'.includes(e.key)) answer(+e.key); });
 function hush() { try { speechSynthesis.cancel(); } catch (e) { } }
-function speak(t, lang) { if (!lang) return; try { hush(); const u = new SpeechSynthesisUtterance(t); u.lang = lang; u.rate = .9; const v = speechSynthesis.getVoices().find(v => v.lang.replace('_', '-').startsWith(lang.slice(0, 2))); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) { } }
+function speak(t, lang) { if (!lang) return; try { hush(); const u = new SpeechSynthesisUtterance(t.split('\n')[0]); u.lang = lang; u.rate = .9; const v = speechSynthesis.getVoices().find(v => v.lang.replace('_', '-').startsWith(lang.slice(0, 2))); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) { } }
 
 /* ---------- ekle, düzenle, ara ---------- */
 function deckSel(el, all) { const v = el.value; el.innerHTML = (all ? '<option value="">Hepsi</option>' : '') + deckList().map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('') + (!all && !decks.size ? '<option value="">Almanca (yeni)</option>' : ''); if ([...el.options].some(o => o.value === v)) el.value = v; }
@@ -226,6 +226,28 @@ async function restore(o) {
   if (o.vocab) { const d = deckNamed('Kelime defterim'); await commit({ decks: [d] }); return addRows(trackerRows(o.vocab), d.id, $('#im-r').checked); }
   msg('Bu dosya tanınmadı.');
 }
+// Anki kart şablonu: {{Alan}}, {{#Alan}}…{{/Alan}}, {{^Alan}}…{{/Alan}}, {{filtre:Alan}}
+function fillTpl(t, F) {
+  t = t.replace(/<!--[\s\S]*?-->|<(style|script)\b[\s\S]*?<\/\1>/gi, '');
+  const sec = /\{\{([#^])([^{}]+)\}\}((?:(?!\{\{[#^])[\s\S])*?)\{\{\/\2\}\}/;
+  for (let m, i = 0; i < 200 && (m = sec.exec(t)); i++) t = t.slice(0, m.index) + ((m[1] === '#') === !!clean(F[m[2].trim()]) ? m[3] : '') + t.slice(m.index + m[0].length);
+  return clean(t.replace(/\{\{([^{}]+)\}\}/g, (_, k) => { const p = k.trim().split(':'); return /^(type|tts)/.test(p[0]) && p.length > 1 ? '' : F[p[p.length - 1].trim()] ?? ''; }));
+}
+// Yeni Anki biçiminde şablonlar protobuf içinde durur: 1 = soru, 2 = cevap.
+function tplBlob(u) {
+  const out = {}; let i = 0; const vi = () => { let v = 0, m = 1, b; do { b = u[i++]; v += (b & 127) * m; m *= 128; } while (b > 127); return v; };
+  while (i < u.length) { const k = vi(), w = k & 7; if (w === 2) { const n = vi(); if (k >> 3 < 3) out[k >> 3] = new TextDecoder().decode(u.subarray(i, i + n)); i += n; } else if (w === 0) vi(); else i += w === 1 ? 8 : 4; }
+  return { q: out[1] || '', a: out[2] || '' };
+}
+function ankiModels(rows) {
+  const M = {}; let j = ''; try { j = rows('SELECT models FROM col')[0][0]; } catch (e) { }
+  if (j && j.length > 2) for (const [id, m] of Object.entries(JSON.parse(j))) M[id] = { f: [...m.flds].sort((a, b) => a.ord - b.ord).map(x => x.name), t: Object.fromEntries(m.tmpls.map(x => [x.ord, { q: x.qfmt, a: x.afmt }])) };
+  else try {
+    for (const [id, n] of rows('SELECT CAST(ntid AS TEXT), name FROM fields ORDER BY ntid, ord')) (M[id] ||= { f: [], t: {} }).f.push(n);
+    for (const [id, o, c] of rows('SELECT CAST(ntid AS TEXT), ord, config FROM templates')) if (M[id]) M[id].t[o] = tplBlob(c);
+  } catch (e) { }
+  return M;
+}
 const script = s => new Promise((ok, no) => { if (document.querySelector(`script[src="${s}"]`)) return ok(); const e = document.createElement('script'); e.src = s; e.onload = ok; e.onerror = () => { e.remove(); no(new Error('Yükleyici açılamadı')); }; document.head.append(e); });
 async function importAnki(buf) {
   await script('vendor/jszip.min.js'); await script('vendor/sql-wasm.js');
@@ -237,13 +259,21 @@ async function importAnki(buf) {
     const [[crt, dj]] = rows('SELECT crt, decks FROM col'), names = {};
     if (dj && dj.length > 2) for (const [k, v] of Object.entries(JSON.parse(dj))) names[k] = v.name;
     else for (const [k, n] of rows('SELECT CAST(id AS TEXT), name FROM decks')) names[k] = String(n).replace(/\x1f/g, '::');
-    const byName = new Map(), out = [], have = new Set([...cards.values()].map(c => c.deck + '\n' + low(c.f))); let skip = 0;
-    for (const [flds, ord, type, queue, ivl, factor, due, did, reps, lapses] of rows('SELECT n.flds, c.ord, c.type, c.queue, c.ivl, c.factor, CASE WHEN c.odid THEN c.odue ELSE c.due END, CAST(CASE WHEN c.odid THEN c.odid ELSE c.did END AS TEXT), c.reps, c.lapses FROM cards c JOIN notes n ON n.id=c.nid ORDER BY c.due, c.id')) {
+    const models = ankiModels(rows), byName = new Map(), out = [], have = new Set([...cards.values()].map(c => c.deck + '\n' + low(c.f))); let skip = 0;
+    for (const [flds, ord, type, queue, ivl, factor, due, did, reps, lapses, mid] of rows('SELECT n.flds, c.ord, c.type, c.queue, c.ivl, c.factor, CASE WHEN c.odid THEN c.odue ELSE c.due END, CAST(CASE WHEN c.odid THEN c.odid ELSE c.did END AS TEXT), c.reps, c.lapses, CAST(n.mid AS TEXT) FROM cards c JOIN notes n ON n.id=c.nid ORDER BY c.due, c.id')) {
       const F = String(flds).split('\x1f'); let a, b, x = '', rev = false;
       if (/\{\{c\d+::/.test(F[0])) {
         const cz = (h, on) => h.replace(/\{\{c(\d+)::([\s\S]*?)(?:::([\s\S]*?))?\}\}/g, (_, k, t, hint) => +k === ord + 1 && on ? `[${hint || '…'}]` : t);
         a = clean(cz(F[0], true)); b = clean(cz(F[0], false)); x = clean(F[1]);
-      } else { const T = F.map(clean); rev = ord === 1; [a, b] = rev ? [T[1], T[0]] : T; x = T.slice(2, 5).filter(Boolean).join('\n'); }
+      } else {
+        const T = F.map(clean); rev = ord === 1; [a, b] = rev ? [T[1], T[0]] : T; x = T.slice(2, 5).filter(Boolean).join('\n');
+        const m = models[mid], t = m && m.t[ord];
+        if (t) {
+          const V = Object.fromEntries(m.f.map((n, i) => [n, F[i] || ''])), q = fillTpl(t.q, V); let z = fillTpl(t.a, V);
+          if (z.startsWith(q)) z = z.slice(q.length).trim();
+          if (q && z) { a = q; b = z; x = ''; const first = clean(F[0]); rev = !!first && !q.includes(first) && z.includes(first); }
+        }
+      }
       const name = names[did] || 'Anki'; if (!byName.has(name)) byName.set(name, deckNamed(name)); const dk = byName.get(name), key = dk.id + '\n' + low(a);
       if (!a || !b || have.has(key)) { skip++; continue; } have.add(key);
       const o = { rev, susp: queue === -1, reps: reps || 0, lapses: lapses || 0 };
